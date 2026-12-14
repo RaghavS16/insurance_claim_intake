@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
 import { FileUpload } from '@/components/ui/FileUpload';
+import { MarkdownMessage } from '@/components/ui/MarkdownMessage';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
 
@@ -801,7 +802,11 @@ function FileClaimContent() {
                 }
                 style={{ position: 'relative' }}
               >
-                <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{m.text}</div>
+                {m.speaker === 'assistant' ? (
+                  <MarkdownMessage content={m.text} />
+                ) : (
+                  <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{m.text}</div>
+                )}
                 {/* Safe Citation Rendering (handling strings & object citations) */}
                 {m.speaker === 'assistant' && m.citations && m.citations.length > 0 && (
                   <div

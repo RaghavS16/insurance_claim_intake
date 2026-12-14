@@ -118,7 +118,8 @@ class EmbeddingService:
             return []
 
         provider = (settings.EMBEDDING_PROVIDER or "ollama").lower().strip()
-        gemini_key = settings.GEMINI_API_KEY or settings.GOOGLE_API_KEY or (settings.EMBEDDING_API_KEY if provider == "gemini" else None)
+        raw_gemini_key = settings.GEMINI_API_KEY or settings.GOOGLE_API_KEY or (settings.EMBEDDING_API_KEY if provider == "gemini" else None)
+        gemini_key = next((k.strip() for k in raw_gemini_key.split(",") if k.strip() and not k.strip().startswith("<")), None) if raw_gemini_key else None
 
         # 1. Google Gemini (100% Free Production Tier - 1500 RPM, 768-dim)
         if provider == "gemini" or (gemini_key and (provider not in ("ollama", "openai", "fastembed"))):

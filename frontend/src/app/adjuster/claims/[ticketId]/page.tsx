@@ -18,6 +18,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
+import { MarkdownMessage } from '@/components/ui/MarkdownMessage';
 import { BadgeDot, BadgePill } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
@@ -882,7 +883,11 @@ export default function AdjusterClaimWorkspacePage({
                           maxWidth: '92%',
                         }}
                       >
-                        <div>{c.text}</div>
+                        {c.sender === 'copilot' ? (
+                          <MarkdownMessage content={c.text} />
+                        ) : (
+                          <div style={{ whiteSpace: 'pre-wrap' }}>{c.text}</div>
+                        )}
                         {c.citations && c.citations.length > 0 && (
                           <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px solid #EBECEF' }}>
                             <div className="snow-micro" style={{ fontWeight: 600, color: '#71717A', marginBottom: 2 }}>

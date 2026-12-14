@@ -43,6 +43,25 @@ def _clean(text: str, limit: int = 1800) -> str:
     return re.sub(r"\s+", " ", str(text or "")).strip()[:limit]
 
 
+def _format_answer(text: str, limit: int = 6000) -> str:
+    """Normalize LLM Markdown output while preserving newlines, lists, and tables."""
+    raw = str(text or "").replace("\r\n", "\n").replace("\r", "\n")
+    # Convert CJK lenticular citation brackets 【...】 to clean parenthetical citations
+    raw = re.sub(r"([^\s(])【", r"\1 (", raw)
+    raw = raw.replace("【", "(").replace("】", ")")
+    # Deduplicate consecutive identical parenthetical citations
+    raw = re.sub(r"(\([^()]{4,100}\))(?:\s*\1)+", r"\1", raw)
+    lines = [re.sub(r"[ \t]+", " ", line).rstrip() for line in raw.split("\n")]
+    normalized = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    if len(normalized) <= limit:
+        return normalized
+    cut = normalized[:limit]
+    last_break = max(cut.rfind("\n"), cut.rfind(". "), cut.rfind(" "))
+    if last_break > limit // 2:
+        cut = cut[:last_break]
+    return cut.rstrip() + "…"
+
+
 def _heuristic_intent(text: str) -> ChatIntent:
     low = _clean(text).lower()
     is_info_query = bool(re.search(
@@ -218,17 +237,24 @@ def answer_claimant_question(
                 "citation_label": row.get("citation_label"),
                 "document_version": row.get("document_version"),
                 "jurisdiction": row.get("jurisdiction"),
-                "text": _clean(row.get("text"), 2600),
+                "text": _format_answer(row.get("text"), 2600),
             })
 
     requirements = (retrieval.get("requirements") or [])[:20]
     prompt = (
-        "You are the claimant-facing insurance assistant. Answer the claimant's actual question first. "
+        "You are the claimant-facing insurance assistant. Answer the claimant's actual question directly and clearly. "
         "Use ONLY retrieved knowledge for policy, procedure, coverage, exclusions, deadlines, and required documents. "
         "Never invent insurer rules or benefits. If knowledge is missing, say that the applicable guidance is not "
         "currently available in the indexed knowledge base and ask for the relevant policy/guidance document. "
         "A response may also invite the claimant to continue sharing claim facts, but must not replace the answer "
-        "with a generic intake question. Keep it natural, clear, and concise.\n\n"
+        "with a generic intake question.\n\n"
+        "Formatting rules (write like a clean, scannable ChatGPT/Gemini answer):\n"
+        "- Start with a brief 1-sentence intro.\n"
+        "- Use clear Markdown headings (`### Heading`) and numbered steps (`1. **Step Title** — concise explanation`).\n"
+        "- Present required items or checklists as clean bullet points (`- **Item:** description`) rather than wide tables or HTML `<br>` tags.\n"
+        "- Keep paragraphs short (1–2 sentences) with blank lines between sections.\n"
+        "- Cite sources cleanly in parentheses at most once per point, e.g. `(Demo Motor Policy, Section 4, Clause 4.1)`. Never use `【】` brackets or repeat the same citation.\n"
+        "- End with a short, friendly next step.\n\n"
         f"Latest claimant message: {text}\n"
         f"Known claim facts: {json.dumps(state.get('extracted_data') or {}, ensure_ascii=False, default=str)}\n"
         f"Intent: {intent.model_dump()}\n"
@@ -245,11 +271,11 @@ def answer_claimant_question(
             )
             content = getattr(result, "content", result)
             if isinstance(content, list):
-                content = " ".join(
+                content = "\n".join(
                     str(x.get("text")) if isinstance(x, dict) and x.get("text") else str(x)
                     for x in content
                 )
-            answer = _clean(str(content))
+            answer = _format_answer(str(content))
             if answer and sources:
                 labels = []
                 for source in sources[:4]:

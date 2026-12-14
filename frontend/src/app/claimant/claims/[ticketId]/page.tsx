@@ -16,6 +16,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { FileUpload } from '@/components/ui/FileUpload';
+import { MarkdownMessage } from '@/components/ui/MarkdownMessage';
 import { Input } from '@/components/ui/Input';
 import { BadgeDot, BadgePill } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
@@ -579,7 +580,11 @@ export default function ClaimDetailsPage({
                 <div className="snow-micro" style={{ marginBottom: 4, fontWeight: 600, opacity: 0.6 }}>
                   {t.speaker.toUpperCase()}
                 </div>
-                <div>{t.text}</div>
+                {t.speaker === 'user' ? (
+                  <div style={{ whiteSpace: 'pre-wrap' }}>{t.text}</div>
+                ) : (
+                  <MarkdownMessage content={t.text} />
+                )}
               </div>
             ))
           )}
